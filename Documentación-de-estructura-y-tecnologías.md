@@ -52,3 +52,94 @@ El paquete `DTO` se utiliza para las clases que envuelven datos específicos que
 - **Utils**: Incluye utilidades genéricas, como métodos para formatear fechas, validar correos, etc.
 
 Esta estructura permite separar de manera clara la lógica de negocio, las consultas SQL personalizadas y las representaciones de datos en el backend.
+
+---
+
+### 1. **Diferenciación de Rutas Públicas y Privadas**
+   - **Rutas Públicas**: Estas rutas no requieren autenticación con JWT, y están orientadas a funciones básicas accesibles a cualquier usuario. En este caso, podrías incluir:
+     - `POST /login`: Permite a los usuarios autenticarse con su nombre de usuario y contraseña, generando un token JWT si la autenticación es exitosa.
+     - `POST /register`: Permite a nuevos usuarios crear una cuenta sin necesidad de autenticarse.
+   
+   - **Rutas Privadas**: Son aquellas que requieren un token JWT válido en el encabezado de la solicitud (`Authorization: Bearer <token>`) para acceder a la información o realizar acciones. Ejemplos de rutas privadas podrían ser:
+     - `GET /user/profile`: Devuelve los datos del perfil del usuario autenticado.
+     - `GET /hospedajes`: Permite consultar hospedajes disponibles o reservados solo si el usuario tiene una sesión activa.
+     - `POST /reserva`: Permite a un usuario hacer una reserva.
+
+   > En el frontend, `AuthGuard` asegurará que estas rutas estén protegidas, mientras que en el backend el middleware de autenticación verificará el token JWT en cada solicitud privada.
+
+### 2. **Verificación de Contraseña en el Login**
+   Implementar la verificación de contraseña en el backend es crucial para la seguridad del sistema. Aquí tienes algunas recomendaciones para implementar y describir este proceso:
+
+   - **Encriptación de Contraseñas**: Cuando el usuario se registra, la contraseña debe ser encriptada (usando una biblioteca como `BCrypt`) antes de almacenarla en la base de datos. Al iniciar sesión, la contraseña enviada en el formulario se compara con la versión encriptada almacenada.
+   - **Flujo de Login**:
+       1.El frontend envía las credenciales (nombre de usuario y contraseña) al endpoint `/login`.
+       2. En el backend, se obtiene la contraseña encriptada de la base de datos y se compara con la contraseña proporcionada usando `BCrypt`.
+       3. Si la autenticación es exitosa, el backend genera un token JWT que se envía de vuelta al frontend.
+       4. El frontend almacena el token (normalmente en `localStorage` o `sessionStorage`) y lo usa para autorizar solicitudes posteriores.
+
+   Este flujo de autenticación asegura que los datos de los usuarios estén protegidos, y que las rutas privadas solo sean accesibles para usuarios autenticados.
+
+### Estructura y Seguridad de Rutas en el Backend
+   - **Endpoints Públicos**: Incluyen el registro y login, y no necesitan el middleware de verificación de JWT.
+   - **Middleware de Autenticación**: En los endpoints privados, antes de llegar a la lógica de negocio, el middleware verifica la validez del token JWT. Si el token es válido, permite el acceso; de lo contrario, devuelve un error de autenticación.
+
+---
+### Configuración de `application.properties`
+
+#### 1. **Configuración de la Base de Datos**
+   Indica cómo configurar la conexión a la base de datos en el archivo `application.properties`.
+   ```properties
+   # Configuración de PostgreSQL
+   spring.datasource.url=jdbc:postgresql://<host>:<port>/<dbname>
+   spring.datasource.username=<dbuser>
+   spring.datasource.password=<dbpassword>
+   spring.datasource.driver-class-name=org.postgresql.Driver
+   ```
+
+#### 2. **Configuración de JWT**
+   Para el manejo de autenticación, indica cómo configurar los parámetros del token JWT, como la clave secreta y la duración del token:
+   ```properties
+   # Configuración JWT
+   jwt.secret=<jwt_secret_key>
+   jwt.expiration=60  # Se maneja en milisegundos, pero por codigo se cambia a minutos JWTUtil.
+   ```
+
+#### 3. **Configuración de Correo Electrónico**
+   Si el backend envía correos electrónicos (para verificación de cuenta y envio de ticket comprobante), es útil detallar la configuración de SMTP:
+   ```properties
+   # Configuración de correo SMTP
+   spring.mail.host=smtp.example.com
+   spring.mail.port=587
+   spring.mail.username=<email_user>
+   spring.mail.password=<email_password>
+   spring.mail.properties.mail.smtp.auth=true
+   spring.mail.properties.mail.smtp.starttls.enable=true
+   ```
+
+#### Completo `application.properties`:
+   ```properties
+   # Pool de conexiones
+   spring.datasource.hikari.maximum-pool-size=10
+   spring.datasource.hikari.minimum-idle=5
+   spring.datasource.hikari.idle-timeout=30000
+   spring.datasource.hikari.max-lifetime=1800000
+
+   # Configuración de PostgreSQL
+   spring.datasource.url=jdbc:postgresql://<host>:<port>/<dbname>
+   spring.datasource.username=<dbuser>
+   spring.datasource.password=<dbpassword>
+   spring.datasource.driver-class-name=org.postgresql.Driver
+
+   # Configuración JWT
+   jwt.secret=<jwt_secret_key>
+   jwt.expiration=3600000
+
+   # Configuración de correo SMTP
+   spring.mail.host=smtp.example.com
+   spring.mail.port=587
+   spring.mail.username=<email_user>
+   spring.mail.password=<email_password>
+   spring.mail.properties.mail.smtp.auth=true
+   spring.mail.properties.mail.smtp.starttls.enable=true
+
+   ```
